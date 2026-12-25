@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>GTA VI Dossier — Checklist Personal</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./src/styles/tokens.css">
+  <link rel="stylesheet" href="./src/styles/app.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <!-- VISTA 1: LOGIN PRIVADO / MODO DEMO -->
+  <section id="login-view" class="login-shell" aria-labelledby="login-heading">
+    <div class="login-card">
+      <div>
+        <div class="brand-kicker">
+          <span class="brand-dot" aria-hidden="true"></span>
+          Leonida Field Dossier · Sync Privado
+        </div>
+        <h1 id="login-heading" class="login-title">GTA VI Personal Tracker</h1>
+        <p class="login-subtitle">
+          Conecta tu repositorio privado de GitHub con un Fine-grained PAT para cargar tu catálogo y sincronizar tu progreso entre celular y PC.
+        </p>
+      </div>
+
+      <form id="login-form" class="login-form" novalidate>
+        <div class="login-grid-2">
+          <div class="field">
+            <label for="cfg-owner" class="field-label">Usuario GitHub</label>
+            <input id="cfg-owner" name="owner" class="input" type="text" autocomplete="username" required value="novenix">
+          </div>
+          <div class="field">
+            <label for="cfg-repo" class="field-label">Repositorio privado</label>
+            <input id="cfg-repo" name="repo" class="input" type="text" required value="gta-tracker-data">
+          </div>
+        </div>
+
+        <div class="login-grid-2">
+          <div class="field">
+            <label for="cfg-branch" class="field-label">Rama</label>
+            <input id="cfg-branch" name="branch" class="input" type="text" required value="main">
+          </div>
+          <div class="field">
+            <label for="cfg-csv-path" class="field-label">Ruta del CSV</label>
+            <input id="cfg-csv-path" name="csvPath" class="input" type="text" required value="activities.csv">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cfg-token" class="field-label">Fine-grained Personal Access Token (PAT)</label>
+          <div class="input-with-action">
+            <input
+              id="cfg-token"
+              name="token"
+              class="input mono"
+              type="password"
+              autocomplete="current-password"
+              aria-describedby="pat-hint"
+              placeholder="github_pat_..."
+              required
+            >
+            <button
+              id="toggle-pat-visibility"
+              type="button"
+              class="btn btn-icon"
+              aria-pressed="false"
+              aria-label="Mostrar token"
+            >
+              Ver
+            </button>
+          </div>
+          <span id="pat-hint" class="field-hint">
+            Permiso exclusivo: <code>Contents: Read and write</code> sobre tu repo de datos. Se guarda solo en este dispositivo.
+          </span>
+        </div>
+
+        <div id="login-error" class="form-error" role="alert" hidden></div>
+
+        <div class="login-actions">
+          <button id="login-submit-btn" type="submit" class="btn btn-primary">
+            Conectar y cargar catálogo
+          </button>
+          <button id="demo-mode-btn" type="button" class="btn">
+            Probar en Modo Demo (sin token)
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- VISTA 2: APLICACIÓN PRINCIPAL -->
+  <div id="app-shell" hidden>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-cluster">
+          <img src="./assets/icon.svg" alt="" class="brand-mark" width="38" height="38">
+          <div>
+            <h1 class="app-title">GTA VI Dossier</h1>
+            <div id="repo-indicator" class="repo-badge">Modo Demo local</div>
+          </div>
+        </div>
+
+        <div class="header-progress-wrap">
+          <div class="progress-meta">
+            <div class="progress-label-row">
+              <span id="progress-summary-text">0 / 0 completadas</span>
+              <span id="progress-percent-text" class="mono">0%</span>
+            </div>
+            <progress id="global-progress" class="dossier-progress" value="0" max="100" aria-label="Progreso total de actividades"></progress>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <div id="sync-pill" class="sync-pill" data-state="synced" role="status" aria-live="polite">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="sync-pill-text">Sincronizado</span>
+          </div>
+          <button id="btn-refresh" type="button" class="btn btn-sm" title="Recargar catálogo y progreso desde GitHub">
+            Refrescar
+          </button>
+          <button id="btn-random" type="button" class="btn btn-sm btn-teal">
+            Sorpréndeme
+          </button>
+          <button id="btn-open-csv" type="button" class="btn btn-sm">
+            Subir CSV
+          </button>
+          <button id="btn-open-settings" type="button" class="btn btn-sm">
+            Ajustes
+          </button>
+          <button id="btn-logout" type="button" class="btn btn-sm btn-ghost">
+            Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="app-main" tabindex="-1">
+      <!-- Pestañas de estado + acceso al Buzón de Ideas -->
+      <div class="tabs-bar">
+        <div id="status-tablist" class="tablist" role="tablist" aria-label="Estado de actividades"></div>
+        <button id="btn-toggle-todo" type="button" class="btn btn-sm todo-nav-btn" aria-pressed="false">
+          💡 Por investigar <span id="todo-nav-badge" class="tab-badge">0</span>
+        </button>
+      </div>
+
+      <!-- SECCIÓN CATÁLOGO -->
+      <div id="catalog-section" class="section-stack">
+        <!-- Tira de Macro-Categorías -->
+        <section aria-label="Macro-categorías">
+          <div id="macro-strip" class="macro-strip"></div>
+        </section>
+
+        <!-- Búsqueda y filtros -->
+        <search>
+        <form id="filter-form" class="filter-panel" onsubmit="return false">
+          <div class="filter-row-primary">
+            <div class="search-box">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <label for="search-input" class="visually-hidden">Buscar actividades, códigos, ubicaciones o notas</label>
+              <input
+                id="search-input"
+                class="input search-input"
+                type="search"
+                placeholder="Buscar por título, #ID, código (ej. 120113), zona JeanRopke, arma o nota..."
+              >
+            </div>
+
+            <div class="segmented" role="group" aria-label="Modo de visualización">
+              <button type="button" class="segmented-btn" data-view-mode="grid" aria-pressed="true">Grid</button>
+              <button type="button" class="segmented-btn" data-view-mode="list" aria-pressed="false">Lista</button>
+              <button type="button" class="segmented-btn" data-view-mode="grouped" aria-pressed="false">Agrupado</button>
+            </div>
+          </div>
+
+          <div class="filter-row-secondary">
+            <label for="filter-platform" class="visually-hidden">Filtrar por plataforma</label>
+            <select id="filter-platform" class="select filter-select">
+              <option value="all">Plataforma: Todas</option>
+            </select>
+
+            <label for="filter-category" class="visually-hidden">Filtrar por categoría exacta</label>
+            <select id="filter-category" class="select filter-select">
+              <option value="all">Sub-categoría: Todas</option>
+            </select>
+
+            <label for="filter-access" class="visually-hidden">Filtrar por estado de acceso</label>
+            <select id="filter-access" class="select filter-select">
+              <option value="all">Acceso: Todos</option>
+              <option value="complete">Solo completos</option>
+              <option value="partial">Parciales</option>
+              <option value="manual">Por revisar / No carga</option>
+            </select>
+
+            <label for="sort-by" class="visually-hidden">Ordenar actividades</label>
+            <select id="sort-by" class="select filter-select">
+              <option value="id-asc">Orden: ID ascendente</option>
+              <option value="id-desc">Orden: ID descendente</option>
+              <option value="date-desc">Orden: Más recientes (DD/MM)</option>
+              <option value="fav-first">Orden: Favoritas primero</option>
+            </select>
+
+            <label class="switch-chip">
+              <input id="toggle-hide-humor" type="checkbox" checked>
+              <span>Ocultar humor</span>
+            </label>
+
+            <label class="switch-chip">
+              <input id="toggle-batch-mode" type="checkbox">
+              <span>Selección en lote</span>
+            </label>
+
+            <button id="btn-clear-filters" type="button" class="btn btn-sm btn-ghost" hidden>
+              Limpiar filtros
+            </button>
+          </div>
+        </form>
+      </search>
+
+      <div class="results-meta">
+        <span id="results-count-text">0 resultados</span>
+        <span id="jeanropke-quick-wrap">
+          <a
+            id="header-jeanropke-link"
+            href="https://jeanropke.github.io/GTAVIMap/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-sm btn-ghost"
+          >
+            Abrir mapa JeanRopke ↗
+          </a>
+        </span>
+      </div>
+
+        <!-- Contenedor dinámico de misiones -->
+        <section id="missions-container" aria-label="Listado de actividades"></section>
+      </div>
+
+      <!-- SECCIÓN BUZÓN DE IDEAS (todo.json) -->
+      <section id="todo-section" class="section-stack" aria-labelledby="todo-heading" hidden>
+        <div class="filter-panel todo-hero-panel">
+          <div class="todo-hero-top">
+            <div>
+              <h2 id="todo-heading" class="app-title">Buzón de ideas por investigar</h2>
+              <p class="field-hint">
+                Guarda rumores, tips o links sueltos en <code>todo.json</code>. La app no edita tu CSV sola: copia tus pendientes para investigarlos con una IA y, cuando ya los sumes a tu CSV, márcalos como investigados ✓.
+              </p>
+            </div>
+            <div class="detail-action-strip">
+              <button id="btn-copy-todo-ai" type="button" class="btn btn-sm btn-teal">
+                🤖 Copiar pendientes para IA
+              </button>
+              <button id="btn-download-todo-json" type="button" class="btn btn-sm">
+                Descargar todo.json
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form id="todo-add-form" class="filter-panel">
+          <div class="todo-form-grid">
+            <div class="field">
+              <label for="todo-input-title" class="field-label">¿Qué viste o te contaron?</label>
+              <input
+                id="todo-input-title"
+                class="input"
+                type="text"
+                required
+                placeholder="Ej. Búnker oculto bajo el faro sur que mencionó un amigo..."
+              >
+            </div>
+            <div class="field">
+              <label for="todo-input-tag" class="field-label">Tipo</label>
+              <select id="todo-input-tag" class="select">
+                <option value="Por verificar">Por verificar</option>
+                <option value="Secreto">Secreto</option>
+                <option value="Vehículo">Vehículo</option>
+                <option value="Arma">Arma</option>
+                <option value="Dinero / Glitch">Dinero / Glitch</option>
+                <option value="Misión / Lore">Misión / Lore</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="todo-form-grid">
+            <div class="field">
+              <label for="todo-input-link" class="field-label">Link o fuente (opcional)</label>
+              <input
+                id="todo-input-link"
+                class="input"
+                type="text"
+                placeholder="https://... o nombre de quién te lo dijo"
+              >
+            </div>
+            <div class="field">
+              <label for="todo-input-note" class="field-label">Pista o nota rápida (opcional)</label>
+              <input
+                id="todo-input-note"
+                class="input"
+                type="text"
+                placeholder="Ej. Solo sale de noche después del Cap. 2"
+              >
+            </div>
+          </div>
+
+          <div class="detail-action-strip" style="justify-content: flex-end;">
+            <button type="submit" class="btn btn-primary btn-sm">+ Guardar en Buzón</button>
+          </div>
+        </form>
+
+        <div class="filter-panel">
+          <div class="filter-row-primary">
+            <div class="search-box">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <label for="todo-search-input" class="visually-hidden">Buscar en ideas guardadas</label>
+              <input
+                id="todo-search-input"
+                class="input search-input"
+                type="search"
+                placeholder="Buscar en tus ideas pendientes..."
+              >
+            </div>
+
+            <div class="segmented" role="group" aria-label="Filtrar ideas">
+              <button type="button" class="segmented-btn" data-todo-filter="pending" aria-pressed="true">
+                Pendientes (<span id="todo-count-pending">0</span>)
+              </button>
+              <button type="button" class="segmented-btn" data-todo-filter="done" aria-pressed="false">
+                Ya investigadas (<span id="todo-count-done">0</span>)
+              </button>
+              <button type="button" class="segmented-btn" data-todo-filter="all" aria-pressed="false">
+                Todas (<span id="todo-count-all">0</span>)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="todo-list-container" class="missions-list"></div>
+      </section>
+    </main>
+
+    <!-- Barra flotante de acciones en lote -->
+    <div id="batch-bar" class="batch-bar" hidden>
+      <span id="batch-count-text" class="mono">0 seleccionadas</span>
+      <div class="header-controls">
+        <button id="batch-select-visible" type="button" class="btn btn-sm">Sel. visibles</button>
+        <button id="batch-mark-done" type="button" class="btn btn-sm btn-teal">Marcar hechas</button>
+        <button id="batch-mark-fav" type="button" class="btn btn-sm">Favoritas</button>
+        <button id="batch-mark-skip" type="button" class="btn btn-sm">Descartar</button>
+        <button id="batch-mark-pending" type="button" class="btn btn-sm">Pendientes</button>
+        <button id="batch-clear" type="button" class="btn btn-sm btn-ghost">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: DETALLE DE MISIÓN / BRIEFING TÁCTICO -->
+  <dialog id="detail-dialog" class="tactical-dialog" closedby="any" aria-labelledby="detail-title">
+    <div class="dialog-header">
+      <div>
+        <div id="detail-badges" class="card-top-meta"></div>
+        <h1 id="detail-title" class="dialog-title">Detalle de actividad</h1>
+      </div>
+      <div class="card-actions">
+        <button id="detail-wakelock-btn" type="button" class="btn btn-sm" aria-pressed="false" hidden>
+          Mantener pantalla
+        </button>
+        <form method="dialog">
+          <button type="submit" class="btn btn-sm btn-ghost" aria-label="Cerrar detalle">✕</button>
+        </form>
+      </div>
+    </div>
+    <div id="detail-body" class="dialog-body"></div>
+    <div id="detail-footer" class="dialog-footer"></div>
+  </dialog>
+
+  <!-- MODAL 2: SUBIR / ACTUALIZAR CSV CON DIFF -->
+  <dialog id="csv-dialog" class="tactical-dialog dialog-narrow" closedby="any" aria-labelledby="csv-dialog-title">
+    <div class="dialog-header">
+      <h1 id="csv-dialog-title" class="dialog-title">Actualizar catálogo CSV</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-sm btn-ghost" aria-label="Cerrar modal CSV">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <div class="dossier-block block-teal">
+        <span class="block-label">Recomendado antes de subir</span>
+        <p class="field-hint">
+          Descarga primero una copia del CSV actual por si luego necesitas volver atrás. También puedes revisar el historial de commits en GitHub.
+        </p>
+        <div class="detail-action-strip">
+          <button id="csv-download-current" type="button" class="btn btn-sm btn-teal">
+            ⬇ Descargar CSV actual (respaldo)
+          </button>
+        </div>
+      </div>
+
+      <p class="login-subtitle">
+        Selecciona o arrastra un nuevo archivo <code>.csv</code> con las 14 columnas. Tu progreso y notas en <code>progress.json</code> se conservarán intactos por <code>id</code>.
+      </p>
+
+      <label id="csv-dropzone" class="dropzone" for="csv-file-input">
+        <strong>Elegir archivo CSV o arrastrar aquí</strong>
+        <span class="field-hint">Codificación UTF-8 · 14 columnas estándar</span>
+        <input id="csv-file-input" type="file" accept=".csv,text/csv" class="visually-hidden">
+      </label>
+
+      <div id="csv-diff-preview" hidden>
+        <div class="diff-grid">
+          <div class="diff-stat">
+            <div id="diff-added" class="diff-stat-val">0</div>
+            <div class="field-hint">Nuevas</div>
+          </div>
+          <div class="diff-stat">
+            <div id="diff-updated" class="diff-stat-val">0</div>
+            <div class="field-hint">Editadas</div>
+          </div>
+          <div class="diff-stat">
+            <div id="diff-removed" class="diff-stat-val">0</div>
+            <div class="field-hint">Quitadas</div>
+          </div>
+          <div class="diff-stat">
+            <div id="diff-unchanged" class="diff-stat-val">0</div>
+            <div class="field-hint">Sin cambios</div>
+          </div>
+        </div>
+        <p id="csv-diff-detail" class="field-hint" style="margin-block-start: 0.6rem;"></p>
+
+        <div id="csv-removed-warning" class="dossier-block block-amber" style="margin-block-start: 0.75rem;" hidden>
+          <span class="block-label">⚠ Atención: actividades que faltan en este CSV</span>
+          <p class="field-hint">
+            Si no querías eliminar estas actividades, pulsa Cancelar. Si sí quieres aplicar este CSV, confirma abajo primero:
+          </p>
+          <ul id="csv-removed-list" class="removed-id-list"></ul>
+          <label class="switch-chip">
+            <input id="csv-confirm-removed" type="checkbox">
+            <span>Confirmo que revisé estas bajas y quiero subir este CSV</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="csv-upload-error" class="form-error" role="alert" hidden></div>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog">
+        <button type="submit" class="btn btn-ghost">Cancelar</button>
+      </form>
+      <button id="csv-upload-confirm" type="button" class="btn btn-primary" disabled>
+        Subir a GitHub y aplicar
+      </button>
+    </div>
+  </dialog>
+
+  <!-- MODAL 3: AJUSTES Y BACKUP JSON -->
+  <dialog id="settings-dialog" class="tactical-dialog dialog-narrow" closedby="any" aria-labelledby="settings-dialog-title">
+    <div class="dialog-header">
+      <h1 id="settings-dialog-title" class="dialog-title">Ajustes y respaldo</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-sm btn-ghost" aria-label="Cerrar ajustes">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <form id="settings-form" class="login-form">
+        <div class="field">
+          <label for="set-jeanropke-url" class="field-label">URL del mapa de JeanRopke</label>
+          <input id="set-jeanropke-url" class="input" type="url" required>
+        </div>
+
+        <label class="switch-chip">
+          <input id="set-hide-humor" type="checkbox">
+          <span>Ocultar categoría Humor por defecto</span>
+        </label>
+
+        <button type="submit" class="btn btn-primary">Guardar preferencias</button>
+      </form>
+
+      <div class="dossier-block">
+        <span class="block-label">Respaldo manual (progress.json)</span>
+        <p class="field-hint">Descarga una copia de seguridad local o importa un JSON exportado anteriormente.</p>
+        <div class="detail-action-strip">
+          <button id="btn-export-json" type="button" class="btn btn-sm">Exportar JSON</button>
+          <label class="btn btn-sm" for="import-json-input">
+            Importar JSON
+            <input id="import-json-input" type="file" accept=".json,application/json" class="visually-hidden">
+          </label>
+        </div>
+      </div>
+
+      <div class="dossier-block">
+        <span class="block-label">Sincronización y mantenimiento</span>
+        <div class="detail-action-strip">
+          <button id="btn-clear-substeps" type="button" class="btn btn-sm">Reiniciar sub-checks de pasos</button>
+          <button id="btn-clean-orphans" type="button" class="btn btn-sm">Limpiar huérfanos de progress.json</button>
+          <button id="btn-force-sync" type="button" class="btn btn-sm btn-teal">Forzar sincronización</button>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog">
+        <button type="submit" class="btn">Cerrar</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL 4: CONFIRMACIÓN REUTILIZABLE -->
+  <dialog id="confirm-dialog" class="tactical-dialog dialog-narrow" aria-labelledby="confirm-title">
+    <div class="dialog-header">
+      <h1 id="confirm-title" class="dialog-title">Confirmar acción</h1>
+    </div>
+    <div class="dialog-body">
+      <p id="confirm-message" class="login-subtitle"></p>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog" style="display:flex; gap:0.5rem;">
+        <button value="cancel" class="btn btn-ghost" autofocus>Cancelar</button>
+        <button id="confirm-accept-btn" value="confirm" class="btn btn-danger">Confirmar</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

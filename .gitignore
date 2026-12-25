@@ -1,0 +1,52 @@
+# ==============================================================================
+# .gitignore — Repo 1: gta_app_tracker (PÚBLICO / GitHub Pages)
+# Objetivo: Impedir que datos personales, CSVs, progreso o tokens se suban
+# por accidente al repositorio público de la interfaz.
+# ==============================================================================
+
+# --- CRÍTICO: Datos privados y respaldos (nunca en el repo público) ---
+*.csv
+*.tsv
+activities.csv
+gta_actividades_videos.csv
+progress.json
+*progress*.json
+*backup*.json
+data/
+private/
+
+# --- CRÍTICO: Secretos, tokens y variables de entorno ---
+.env
+.env.*
+*.pat
+*.token
+*.pem
+*.key
+secrets.*
+
+# --- Sistema operativo macOS ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# --- Editores e IDEs ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Logs y archivos temporales ---
+*.log
+*.tmp
+*.temp
+*.bak
+
+# --- Dependencias / builds opcionales (por si en el futuro se usa bundler) ---
+node_modules/
+dist/
+.cache/

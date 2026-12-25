@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GTA VI Dossier">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141926"/>
+      <stop offset="100%" stop-color="#0b0d12"/>
+    </linearGradient>
+    <linearGradient id="vice" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff6b4a"/>
+      <stop offset="60%" stop-color="#ff8e53"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="url(#vice)" stroke-opacity="0.38" stroke-width="6"/>
+  <path d="M132 164h248M132 256h156M132 348h120" stroke="#9ba5b8" stroke-opacity="0.4" stroke-width="22" stroke-linecap="round"/>
+  <path d="M300 322l38 38 78-92" fill="none" stroke="#2dd4bf" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="386" cy="144" r="24" fill="#ff6b4a"/>
+</svg>
