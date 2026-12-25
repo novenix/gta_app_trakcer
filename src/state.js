@@ -634,6 +634,32 @@ export class TrackerStore {
     this.emit('todo-changed');
   }
 
+  updateTodoItems(todoIds, patch) {
+    const idSet = new Set(todoIds);
+    if (idSet.size === 0) return [];
+    const now = new Date().toISOString();
+    const updatedItems = [];
+
+    this.todo.items = (this.todo.items || []).map((item) => {
+      if (!idSet.has(item.id)) return item;
+      const nextPatch = typeof patch === 'function' ? patch(item, now) : patch;
+      const next = { ...item, ...nextPatch, updatedAt: now };
+      updatedItems.push(next);
+      return next;
+    });
+
+    if (updatedItems.length === 0) return [];
+    this.todo.updatedAt = now;
+    this.saveProgressLocalCache();
+    if (this.mode === 'github') {
+      this.todoDirty = true;
+      this.syncState = 'dirty';
+      this.scheduleFlush(900);
+    }
+    this.emit('todo-changed');
+    return updatedItems;
+  }
+
   deleteTodoItem(todoId) {
     this.updateTodoItem(todoId, { deleted: true });
   }

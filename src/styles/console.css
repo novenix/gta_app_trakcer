@@ -2500,15 +2500,63 @@
     gap: 0.6rem;
   }
 
+  .todo-tabs-segmented {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+  }
+
+  .todo-batch-toolbar {
+    padding: 0.65rem 0.85rem;
+    border-radius: 1rem;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    background: rgb(14 18 32 / 0.78);
+    backdrop-filter: blur(14px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem 0.85rem;
+  }
+
+  .todo-batch-left,
+  .todo-batch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .todo-batch-hint {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+  }
+
   .todo-item-card {
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &.is-selected {
+      border-color: var(--accent-cyan-border);
+      box-shadow: 0 0 0 1px var(--accent-cyan-border);
+    }
+
+    &[data-status="exported"] {
+      border-color: var(--accent-cyan-border);
+    }
 
     &[data-done="true"] {
       border-color: var(--accent-teal-border);
       opacity: 0.78;
     }
+  }
+
+  .todo-select-checkbox {
+    inline-size: 1.05rem;
+    block-size: 1.05rem;
+    accent-color: var(--accent-cyan);
+    cursor: pointer;
   }
 
   .todo-item-top {
@@ -2540,6 +2588,7 @@
     &.chip-violet { border-color: var(--accent-violet-border); background: var(--accent-violet-soft); color: var(--accent-violet); }
     &.chip-teal { border-color: var(--accent-teal-border); background: var(--accent-teal-soft); color: var(--accent-teal); }
     &.chip-amber { border-color: var(--accent-amber-border); background: var(--accent-amber-soft); color: var(--accent-amber); }
+    &.chip-cyan { border-color: var(--accent-cyan-border); background: var(--accent-cyan-soft); color: var(--accent-cyan); }
   }
 
   .todo-item-title {

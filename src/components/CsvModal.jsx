@@ -16,8 +16,11 @@ export function CsvModal({ open, store, onClose, onCatalogUpdated, notify }) {
   const [diff, setDiff] = useState(null);
   const [fileName, setFileName] = useState('');
   const [confirmRemoved, setConfirmRemoved] = useState(false);
+  const [markExportedDone, setMarkExportedDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [uploading, setUploading] = useState(false);
+
+  const exportedTodos = store.getActiveTodos().filter((t) => t.status === 'exported');
 
   const resetState = () => {
     setDragOver(false);
@@ -26,6 +29,7 @@ export function CsvModal({ open, store, onClose, onCatalogUpdated, notify }) {
     setDiff(null);
     setFileName('');
     setConfirmRemoved(false);
+    setMarkExportedDone(false);
     setErrorMsg('');
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -92,6 +96,12 @@ export function CsvModal({ open, store, onClose, onCatalogUpdated, notify }) {
     setErrorMsg('');
     try {
       await store.uploadNewCsv(pendingRaw, pendingItems);
+      if (markExportedDone && exportedTodos.length > 0) {
+        store.updateTodoItems(
+          exportedTodos.map((t) => t.id),
+          { status: 'done' },
+        );
+      }
       dialogRef.current?.close();
       onCatalogUpdated();
       notify(
@@ -225,6 +235,19 @@ export function CsvModal({ open, store, onClose, onCatalogUpdated, notify }) {
                   <span>Confirmo que quiero aplicar el CSV aunque falten esos IDs</span>
                 </label>
               </div>
+            )}
+
+            {exportedTodos.length > 0 && (
+              <label className="switch-chip">
+                <input
+                  type="checkbox"
+                  checked={markExportedDone}
+                  onChange={(e) => setMarkExportedDone(e.target.checked)}
+                />
+                <span>
+                  Marcar las {exportedTodos.length} idea(s) de "Ya exportadas" como Ya en CSV
+                </span>
+              </label>
             )}
           </div>
         )}

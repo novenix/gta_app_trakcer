@@ -155,10 +155,21 @@ export function formatShortDate(iso) {
   return `${dd}/${mm}`;
 }
 
-export function buildAiPromptPayload(pendingItems, catalogItems) {
+export function formatShortDateTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm} ${hh}:${min}`;
+}
+
+export function buildAiPromptPayload(exportItems, catalogItems) {
   const maxId = catalogItems.reduce((acc, item) => Math.max(acc, item.id), 0);
   const nextId = maxId + 1;
-  const cleanList = pendingItems.map((item) => ({
+  const cleanList = exportItems.map((item) => ({
     todo_id: item.id,
     fecha: formatShortDate(item.createdAt),
     tema_o_idea: item.title,
@@ -175,22 +186,35 @@ export function buildAiPromptPayload(pendingItems, catalogItems) {
     CSV_COLUMNS.join(','),
     '',
     'Reglas importantes:',
+    '- Responde con las filas CSV listas para pegar en activities.csv (sin romper columnas).',
     '- fecha_nota_usuario: formato DD/MM (puedes incluir nota breve si aplica).',
     '- hecho_pendiente: siempre "pendiente".',
     '- pasos_detallados: en una sola línea numerada (1. ... 2. ...).',
     '- ubicacion_para_buscar_en_jeanropke: referencia clara de mapa si existe; no inventar coordenadas.',
     '- No inventar datos no verificables; si un link no carga, usa estado_acceso apropiado.',
     '',
-    'Ítems pendientes desde todo.json:',
+    'Ítems seleccionados desde todo.json:',
     JSON.stringify(cleanList, null, 2),
   ].join('\n');
+}
+
+export function downloadTextFile(filename, text, mimeType = 'text/plain;charset=utf-8') {
+  const blob = new Blob([text], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export async function copyToClipboard(text, notify) {
   try {
     await navigator.clipboard.writeText(text);
     notify?.('Copiado al portapapeles.', 'success');
+    return true;
   } catch {
     notify?.('No se pudo copiar automáticamente al portapapeles.', 'error');
+    return false;
   }
 }
