@@ -26,12 +26,14 @@ const refs = {
 
   appShell: document.getElementById('app-shell'),
   repoIndicator: document.getElementById('repo-indicator'),
+  hudClock: document.getElementById('hud-clock'),
+  progressRing: document.getElementById('progress-ring'),
   progressSummary: document.getElementById('progress-summary-text'),
   progressPercent: document.getElementById('progress-percent-text'),
-  globalProgress: document.getElementById('global-progress'),
   syncPill: document.getElementById('sync-pill'),
   syncPillText: document.getElementById('sync-pill-text'),
 
+  btnNavCatalog: document.getElementById('btn-nav-catalog'),
   btnRefresh: document.getElementById('btn-refresh'),
   btnRandom: document.getElementById('btn-random'),
   btnOpenCsv: document.getElementById('btn-open-csv'),
@@ -39,6 +41,7 @@ const refs = {
   btnLogout: document.getElementById('btn-logout'),
 
   macroStrip: document.getElementById('macro-strip'),
+  heroStage: document.getElementById('ps5-hero-stage'),
   statusTablist: document.getElementById('status-tablist'),
   btnToggleTodo: document.getElementById('btn-toggle-todo'),
   todoNavBadge: document.getElementById('todo-nav-badge'),
@@ -59,6 +62,8 @@ const refs = {
   btnDownloadTodoJson: document.getElementById('btn-download-todo-json'),
   searchInput: document.getElementById('search-input'),
   viewModeButtons: [...document.querySelectorAll('[data-view-mode]')],
+  btnToggleFilters: document.getElementById('btn-toggle-filters'),
+  filterDrawer: document.getElementById('filter-drawer'),
   filterPlatform: document.getElementById('filter-platform'),
   filterCategory: document.getElementById('filter-category'),
   filterAccess: document.getElementById('filter-access'),
@@ -202,9 +207,38 @@ function paint() {
       }
       paint();
     },
-    onOpenDetail(idKey) {
+    onOpenDetail(idKey, { forceInspector = false, forceModal = false } = {}) {
+      const isHeroMode =
+        (store.filters.viewMode === 'console' || store.filters.viewMode === 'grouped') &&
+        window.matchMedia('(min-width: 900px)').matches;
+
+      const isVisibleInCurrentList = computeFilteredItems(store).some(
+        (entry) => entry.item.idKey === idKey,
+      );
+
+      if (!forceModal && isHeroMode && isVisibleInCurrentList) {
+        if (store.activeDetailId === idKey && !forceInspector) {
+          detailController.open(idKey);
+          return;
+        }
+        store.activeDetailId = idKey;
+        paint();
+        if (forceInspector) {
+          refs.heroStage?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        return;
+      }
+      store.activeDetailId = idKey;
       detailController.open(idKey);
     },
+    onInspectorStateChanged({ onlySyncPill = false } = {}) {
+      if (onlySyncPill) {
+        updateSyncPill(store, refs);
+        return;
+      }
+      paint();
+    },
+    notify,
     onClearFilters() {
       store.filters.macro = 'all';
       store.filters.search = '';
@@ -325,6 +359,21 @@ refs.btnRandom.addEventListener('click', () => {
     return;
   }
   const chosen = pool[Math.floor(Math.random() * pool.length)];
+  const isHeroMode =
+    store.activeSection === 'catalog' &&
+    (store.filters.viewMode === 'console' || store.filters.viewMode === 'grouped') &&
+    window.matchMedia('(min-width: 900px)').matches;
+
+  if (isHeroMode) {
+    store.activeDetailId = chosen.item.idKey;
+    paint();
+    refs.heroStage?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const cardEl = refs.missionsContainer.querySelector(`[data-id="${chosen.item.idKey}"]`);
+    cardEl?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    notify(`Misión en foco: #${chosen.item.id}`, 'info');
+    return;
+  }
+  store.activeDetailId = chosen.item.idKey;
   detailController.open(chosen.item.idKey);
 });
 
@@ -363,6 +412,11 @@ for (const btn of refs.viewModeButtons) {
     paint();
   });
 }
+
+refs.btnToggleFilters.addEventListener('click', () => {
+  store.filtersDrawerOpen = !store.filtersDrawerOpen;
+  paint();
+});
 
 refs.filterPlatform.addEventListener('change', () => {
   store.filters.platform = refs.filterPlatform.value;
@@ -426,7 +480,12 @@ refs.statusTablist.addEventListener('keydown', (e) => {
   }
 });
 
-// --- Eventos de Buzón de Ideas (todo.json) ---
+// --- Eventos de Navegación PS5 OS (Misiones / Buzón de Ideas) ---
+refs.btnNavCatalog?.addEventListener('click', () => {
+  store.activeSection = 'catalog';
+  paint();
+});
+
 refs.btnToggleTodo.addEventListener('click', () => {
   store.activeSection = store.activeSection === 'todo' ? 'catalog' : 'todo';
   paint();
@@ -617,6 +676,18 @@ window.addEventListener('beforeunload', () => {
     store.flushProgress();
   }
 });
+
+// --- Reloj PS5 Leonida OS ---
+function updateHudClock() {
+  if (!refs.hudClock) return;
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  refs.hudClock.textContent = `${hh}:${mm}`;
+  refs.hudClock.setAttribute('datetime', now.toISOString());
+}
+updateHudClock();
+setInterval(updateHudClock, 15000);
 
 // --- Bootstrap ---
 enableDialogLightDismissFallback();

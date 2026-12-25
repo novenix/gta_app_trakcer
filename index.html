@@ -4,10 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0b0d12">
+  <meta name="theme-color" content="#07080d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>GTA VI Dossier — Checklist Personal</title>
+  <title>GTA VI Dossier — Console Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
@@ -23,11 +26,11 @@
       <div>
         <div class="brand-kicker">
           <span class="brand-dot" aria-hidden="true"></span>
-          Leonida Field Dossier · Sync Privado
+          Leonida OS · Private Sync
         </div>
-        <h1 id="login-heading" class="login-title">GTA VI Personal Tracker</h1>
+        <h1 id="login-heading" class="login-title">GTA VI Dossier</h1>
         <p class="login-subtitle">
-          Conecta tu repositorio privado de GitHub con un Fine-grained PAT para cargar tu catálogo y sincronizar tu progreso entre celular y PC.
+          Conecta tu repositorio privado de GitHub con un Fine-grained PAT para sincronizar misiones, pasos y buzón de ideas entre celular y PC.
         </p>
       </div>
 
@@ -49,7 +52,7 @@
             <input id="cfg-branch" name="branch" class="input" type="text" required value="main">
           </div>
           <div class="field">
-            <label for="cfg-csv-path" class="field-label">Ruta del CSV</label>
+            <label for="cfg-csv-path" class="field-label">Archivo CSV</label>
             <input id="cfg-csv-path" name="csvPath" class="input" type="text" required value="activities.csv">
           </div>
         </div>
@@ -78,7 +81,7 @@
             </button>
           </div>
           <span id="pat-hint" class="field-hint">
-            Permiso exclusivo: <code>Contents: Read and write</code> sobre tu repo de datos. Se guarda solo en este dispositivo.
+            Permiso exclusivo: <code>Contents: Read and write</code> sobre tu repo privado.
           </span>
         </div>
 
@@ -86,7 +89,7 @@
 
         <div class="login-actions">
           <button id="login-submit-btn" type="submit" class="btn btn-primary">
-            Conectar y cargar catálogo
+            Conectar y entrar al Dossier
           </button>
           <button id="demo-mode-btn" type="button" class="btn">
             Probar en Modo Demo (sin token)
@@ -96,129 +99,174 @@
     </div>
   </section>
 
-  <!-- VISTA 2: APLICACIÓN PRINCIPAL -->
+  <!-- VISTA 2: INTERFAZ PS5 / LEONIDA OS -->
   <div id="app-shell" hidden>
-    <header class="app-header">
+    <header class="app-header ps5-system-bar">
       <div class="header-inner">
-        <div class="brand-cluster">
-          <img src="./assets/icon.svg" alt="" class="brand-mark" width="38" height="38">
-          <div>
-            <h1 class="app-title">GTA VI Dossier</h1>
-            <div id="repo-indicator" class="repo-badge">Modo Demo local</div>
-          </div>
-        </div>
-
-        <div class="header-progress-wrap">
-          <div class="progress-meta">
-            <div class="progress-label-row">
-              <span id="progress-summary-text">0 / 0 completadas</span>
-              <span id="progress-percent-text" class="mono">0%</span>
+        <div class="ps5-os-left">
+          <div class="brand-cluster">
+            <img src="./assets/icon.svg" alt="" class="brand-mark" width="32" height="32">
+            <div>
+              <h1 class="app-title">LEONIDA OS</h1>
+              <div id="repo-indicator" class="repo-badge">Modo Demo</div>
             </div>
-            <progress id="global-progress" class="dossier-progress" value="0" max="100" aria-label="Progreso total de actividades"></progress>
           </div>
+
+          <nav class="os-top-nav" aria-label="Modos de consola">
+            <button
+              id="btn-nav-catalog"
+              type="button"
+              class="os-nav-tab"
+              data-section="catalog"
+              aria-pressed="true"
+            >
+              Misiones
+            </button>
+            <button
+              id="btn-toggle-todo"
+              type="button"
+              class="os-nav-tab"
+              data-section="todo"
+              aria-pressed="false"
+              title="Buzón de ideas por investigar"
+            >
+              Por investigar <span id="todo-nav-badge" class="tab-badge">0</span>
+            </button>
+          </nav>
         </div>
 
         <div class="header-controls">
+          <div class="console-hud-progress" title="Progreso total">
+            <div id="progress-ring" class="progress-ring" style="--pct: 0%;">
+              <span id="progress-percent-text" class="progress-ring-val">0%</span>
+            </div>
+            <div class="hud-progress-copy">
+              <span class="hud-progress-label">Progreso</span>
+              <span id="progress-summary-text" class="hud-progress-nums">0 / 0</span>
+            </div>
+          </div>
+
           <div id="sync-pill" class="sync-pill" data-state="synced" role="status" aria-live="polite">
             <span class="sync-dot" aria-hidden="true"></span>
             <span id="sync-pill-text">Sincronizado</span>
           </div>
-          <button id="btn-refresh" type="button" class="btn btn-sm" title="Recargar catálogo y progreso desde GitHub">
-            Refrescar
-          </button>
-          <button id="btn-random" type="button" class="btn btn-sm btn-teal">
-            Sorpréndeme
-          </button>
-          <button id="btn-open-csv" type="button" class="btn btn-sm">
-            Subir CSV
-          </button>
-          <button id="btn-open-settings" type="button" class="btn btn-sm">
-            Ajustes
-          </button>
-          <button id="btn-logout" type="button" class="btn btn-sm btn-ghost">
-            Salir
-          </button>
+
+          <div class="header-actions-group">
+            <button id="btn-random" type="button" class="btn btn-sm btn-teal" title="Elegir misión aleatoria pendiente">
+              🎲 <span class="hide-sm">Aleatoria</span>
+            </button>
+            <button id="btn-refresh" type="button" class="btn btn-sm btn-icon" aria-label="Refrescar desde GitHub" title="Refrescar desde GitHub">
+              ↻
+            </button>
+            <button id="btn-open-csv" type="button" class="btn btn-sm" title="Subir o respaldar CSV">
+              CSV
+            </button>
+            <button id="btn-open-settings" type="button" class="btn btn-sm btn-icon" aria-label="Ajustes y respaldo" title="Ajustes y respaldo">
+              ⚙
+            </button>
+            <button id="btn-logout" type="button" class="btn btn-sm btn-ghost">
+              Salir
+            </button>
+          </div>
+
+          <time id="hud-clock" class="hud-clock mono" aria-label="Hora actual">--:--</time>
         </div>
       </div>
     </header>
 
     <main id="main-content" class="app-main" tabindex="-1">
-      <!-- Pestañas de estado + acceso al Buzón de Ideas -->
-      <div class="tabs-bar">
-        <div id="status-tablist" class="tablist" role="tablist" aria-label="Estado de actividades"></div>
-        <button id="btn-toggle-todo" type="button" class="btn btn-sm todo-nav-btn" aria-pressed="false">
-          💡 Por investigar <span id="todo-nav-badge" class="tab-badge">0</span>
-        </button>
-      </div>
-
-      <!-- SECCIÓN CATÁLOGO -->
+      <!-- SECCIÓN CATÁLOGO (PS5 HUB) -->
       <div id="catalog-section" class="section-stack">
-        <!-- Tira de Macro-Categorías -->
-        <section aria-label="Macro-categorías">
-          <div id="macro-strip" class="macro-strip"></div>
-        </section>
-
-        <!-- Búsqueda y filtros -->
-        <search>
-        <form id="filter-form" class="filter-panel" onsubmit="return false">
-          <div class="filter-row-primary">
-            <div class="search-box">
-              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"></circle>
-                <path d="m21 21-4.3-4.3"></path>
-              </svg>
-              <label for="search-input" class="visually-hidden">Buscar actividades, códigos, ubicaciones o notas</label>
-              <input
-                id="search-input"
-                class="input search-input"
-                type="search"
-                placeholder="Buscar por título, #ID, código (ej. 120113), zona JeanRopke, arma o nota..."
-              >
-            </div>
-
-            <div class="segmented" role="group" aria-label="Modo de visualización">
-              <button type="button" class="segmented-btn" data-view-mode="grid" aria-pressed="true">Grid</button>
-              <button type="button" class="segmented-btn" data-view-mode="list" aria-pressed="false">Lista</button>
-              <button type="button" class="segmented-btn" data-view-mode="grouped" aria-pressed="false">Agrupado</button>
-            </div>
+        <!-- Barra de Sub-Navegación Estado + Macro-Categorías + Búsqueda -->
+        <div class="ps5-hub-controls">
+          <div class="tabs-bar">
+            <div id="status-tablist" class="tablist" role="tablist" aria-label="Estado de actividades"></div>
+            <a
+              id="header-jeanropke-link"
+              href="https://jeanropke.github.io/GTAVIMap/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-sm btn-ghost jeanropke-top-link"
+            >
+              Mapa JeanRopke ↗
+            </a>
           </div>
 
-          <div class="filter-row-secondary">
-            <label for="filter-platform" class="visually-hidden">Filtrar por plataforma</label>
-            <select id="filter-platform" class="select filter-select">
-              <option value="all">Plataforma: Todas</option>
-            </select>
+          <section aria-label="Macro-categorías">
+            <div id="macro-strip" class="macro-strip"></div>
+          </section>
 
-            <label for="filter-category" class="visually-hidden">Filtrar por categoría exacta</label>
-            <select id="filter-category" class="select filter-select">
-              <option value="all">Sub-categoría: Todas</option>
-            </select>
+          <search>
+            <form id="filter-form" class="command-bar" onsubmit="return false">
+              <div class="filter-row-primary">
+                <div class="search-box">
+                  <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                  </svg>
+                  <label for="search-input" class="visually-hidden">Buscar actividades, códigos, ubicaciones o notas</label>
+                  <input
+                    id="search-input"
+                    class="input search-input"
+                    type="search"
+                    placeholder="Buscar misión, #ID, código (ej. 120113), zona JeanRopke..."
+                  >
+                </div>
 
-            <label for="filter-access" class="visually-hidden">Filtrar por estado de acceso</label>
-            <select id="filter-access" class="select filter-select">
-              <option value="all">Acceso: Todos</option>
-              <option value="complete">Solo completos</option>
-              <option value="partial">Parciales</option>
-              <option value="manual">Por revisar / No carga</option>
-            </select>
+                <div class="segmented" role="group" aria-label="Modo de visualización">
+                  <button type="button" class="segmented-btn" data-view-mode="console" aria-pressed="true">Consola</button>
+                  <button type="button" class="segmented-btn" data-view-mode="grouped" aria-pressed="false">Estantes</button>
+                  <button type="button" class="segmented-btn" data-view-mode="list" aria-pressed="false">Lista</button>
+                </div>
 
-            <label for="sort-by" class="visually-hidden">Ordenar actividades</label>
-            <select id="sort-by" class="select filter-select">
-              <option value="id-asc">Orden: ID ascendente</option>
-              <option value="id-desc">Orden: ID descendente</option>
-              <option value="date-desc">Orden: Más recientes (DD/MM)</option>
-              <option value="fav-first">Orden: Favoritas primero</option>
-            </select>
+              <button
+                id="btn-toggle-filters"
+                type="button"
+                class="btn btn-sm filters-toggle-btn"
+                aria-expanded="false"
+                aria-controls="filter-drawer"
+                data-has-active="false"
+              >
+                Filtros ▾
+              </button>
+            </div>
 
-            <label class="switch-chip">
-              <input id="toggle-hide-humor" type="checkbox" checked>
-              <span>Ocultar humor</span>
-            </label>
+            <div id="filter-drawer" class="filter-drawer" hidden>
+              <label for="filter-platform" class="visually-hidden">Filtrar por plataforma</label>
+              <select id="filter-platform" class="select filter-select">
+                <option value="all">Plataforma: Todas</option>
+              </select>
 
-            <label class="switch-chip">
-              <input id="toggle-batch-mode" type="checkbox">
-              <span>Selección en lote</span>
-            </label>
+              <label for="filter-category" class="visually-hidden">Filtrar por categoría exacta</label>
+              <select id="filter-category" class="select filter-select">
+                <option value="all">Sub-categoría: Todas</option>
+              </select>
+
+              <label for="filter-access" class="visually-hidden">Filtrar por estado de acceso</label>
+              <select id="filter-access" class="select filter-select">
+                <option value="all">Acceso: Todos</option>
+                <option value="complete">Solo completos</option>
+                <option value="partial">Parciales</option>
+                <option value="manual">Por revisar / No carga</option>
+              </select>
+
+              <label for="sort-by" class="visually-hidden">Ordenar actividades</label>
+              <select id="sort-by" class="select filter-select">
+                <option value="id-asc">Orden: ID ascendente</option>
+                <option value="id-desc">Orden: ID descendente</option>
+                <option value="date-desc">Orden: Más recientes (DD/MM)</option>
+                <option value="fav-first">Orden: Favoritas primero</option>
+              </select>
+
+              <label class="switch-chip">
+                <input id="toggle-hide-humor" type="checkbox" checked>
+                <span>Ocultar humor</span>
+              </label>
+
+              <label class="switch-chip">
+                <input id="toggle-batch-mode" type="checkbox">
+                <span>Selección en lote</span>
+              </label>
 
             <button id="btn-clear-filters" type="button" class="btn btn-sm btn-ghost" hidden>
               Limpiar filtros
@@ -226,29 +274,23 @@
           </div>
         </form>
       </search>
+        </div>
 
-      <div class="results-meta">
-        <span id="results-count-text">0 resultados</span>
-        <span id="jeanropke-quick-wrap">
-          <a
-            id="header-jeanropke-link"
-            href="https://jeanropke.github.io/GTAVIMap/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-sm btn-ghost"
-          >
-            Abrir mapa JeanRopke ↗
-          </a>
-        </span>
-      </div>
+        <!-- Escenario Hero Spotlight PS5 -->
+        <section id="ps5-hero-stage" class="ps5-hero" aria-label="Misión destacada en el foco" hidden></section>
 
-        <!-- Contenedor dinámico de misiones -->
+        <div class="results-meta">
+          <span id="results-count-text">0 actividades</span>
+          <span class="results-hint hide-sm">Clic en un tile para previsualizar · Segundo clic o "Abrir Briefing" para ver pasos y notas</span>
+        </div>
+
+        <!-- Contenedor dinámico de tiles / estantes / lista -->
         <section id="missions-container" aria-label="Listado de actividades"></section>
       </div>
 
       <!-- SECCIÓN BUZÓN DE IDEAS (todo.json) -->
       <section id="todo-section" class="section-stack" aria-labelledby="todo-heading" hidden>
-        <div class="filter-panel todo-hero-panel">
+        <div class="command-bar">
           <div class="todo-hero-top">
             <div>
               <h2 id="todo-heading" class="app-title">Buzón de ideas por investigar</h2>
@@ -267,7 +309,7 @@
           </div>
         </div>
 
-        <form id="todo-add-form" class="filter-panel">
+        <form id="todo-add-form" class="command-bar">
           <div class="todo-form-grid">
             <div class="field">
               <label for="todo-input-title" class="field-label">¿Qué viste o te contaron?</label>
@@ -318,10 +360,10 @@
           </div>
         </form>
 
-        <div class="filter-panel">
+        <div class="command-bar">
           <div class="filter-row-primary">
             <div class="search-box">
-              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"></circle>
                 <path d="m21 21-4.3-4.3"></path>
               </svg>
@@ -366,7 +408,7 @@
     </div>
   </div>
 
-  <!-- MODAL 1: DETALLE DE MISIÓN / BRIEFING TÁCTICO -->
+  <!-- MODAL 1: DETALLE DE MISIÓN / BRIEFING (MÓVIL + GRID/AGRUPADO) -->
   <dialog id="detail-dialog" class="tactical-dialog" closedby="any" aria-labelledby="detail-title">
     <div class="dialog-header">
       <div>

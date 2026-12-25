@@ -163,3 +163,86 @@ export function isSafeHttpUrl(raw) {
     return false;
   }
 }
+
+/**
+ * Extrae el ID de 11 caracteres de URLs de video/Shorts de YouTube.
+ * Devuelve null para YouTube Community Posts (/post/...) u URLs no válidas.
+ */
+export function extractYouTubeVideoId(rawUrl) {
+  if (!isSafeHttpUrl(rawUrl)) return null;
+  try {
+    const url = new URL(rawUrl);
+    const host = url.hostname.replace(/^www\./i, '').toLowerCase();
+    let candidate = '';
+
+    if (host === 'youtu.be') {
+      candidate = url.pathname.split('/').filter(Boolean)[0] || '';
+    } else if (host === 'youtube.com' || host === 'm.youtube.com') {
+      if (url.pathname === '/watch') {
+        candidate = url.searchParams.get('v') || '';
+      } else {
+        const parts = url.pathname.split('/').filter(Boolean);
+        if (parts.length >= 2 && ['shorts', 'embed', 'live', 'v'].includes(parts[0])) {
+          candidate = parts[1];
+        }
+      }
+    }
+
+    return /^[A-Za-z0-9_-]{11}$/.test(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Metadatos visuales y etiqueta legible para enlaces externos (incluso nuevos dominios futuros).
+ */
+export function getPlatformMeta(item) {
+  const rawPlatform = String(item.plataforma || '').trim();
+  const lowerPlat = rawPlatform.toLowerCase();
+  let host = '';
+
+  if (item.hasSafeUrl) {
+    try {
+      host = new URL(item.linkOriginal).hostname.replace(/^www\./i, '').toLowerCase();
+    } catch {
+      host = '';
+    }
+  }
+
+  let kind = 'note';
+  if (item.hasSafeUrl) {
+    if (host.includes('youtube.com') || host === 'youtu.be' || lowerPlat.includes('youtube')) {
+      kind = 'youtube';
+    } else if (host.includes('instagram.com') || lowerPlat.includes('instagram')) {
+      kind = 'instagram';
+    } else if (host.includes('threads.') || lowerPlat.includes('threads')) {
+      kind = 'threads';
+    } else {
+      kind = 'web';
+    }
+  }
+
+  let label = rawPlatform || 'Abrir';
+  if (item.hasSafeUrl && (!rawPlatform || lowerPlat === 'nota')) {
+    label = host || 'Abrir link';
+  }
+
+  return { kind, label, host };
+}
+
+/**
+ * Resuelve una miniatura real segura para la tarjeta:
+ * 1) Columna opcional imagen_url/miniatura del CSV si existe
+ * 2) Miniatura pública nativa de YouTube Video/Shorts (i.ytimg.com)
+ */
+export function resolveItemThumbnail(item) {
+  if (item.thumbnailUrl && isSafeHttpUrl(item.thumbnailUrl)) {
+    return item.thumbnailUrl;
+  }
+  const ytId = extractYouTubeVideoId(item.linkOriginal);
+  if (ytId) {
+    return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+  }
+  return '';
+}

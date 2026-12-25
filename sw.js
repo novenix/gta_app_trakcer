@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gta-vi-dossier-v6';
+const CACHE_NAME = 'gta-vi-dossier-v12';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -14,6 +14,7 @@ const APP_SHELL_ASSETS = [
   './src/csv-parser.js',
   './src/state.js',
   './src/text-enhancers.js',
+  './src/briefing-renderer.js',
   './src/ui-render.js',
   './src/ui-modals.js',
   './src/todo-view.js',

@@ -15,3 +15,7 @@ Aplicación web estática (PWA) con estética **Vice Tactical Dark** para gestio
 1. Sube este repositorio a GitHub (`main`).
 2. En GitHub → **Settings → Pages → Build and deployment**, elige **Deploy from a branch** → rama `main`, carpeta `/ (root)`.
 3. Abre la URL pública y conéctate usando tu usuario, `gta-tracker-data`, `activities.csv` y tu **Fine-grained PAT** (`Contents: Read and write` solo sobre `gta-tracker-data`).
+
+## Roadmap y mejoras pendientes
+
+- **Miniaturas estilo WhatsApp para enlaces no-YouTube y webs futuras:** Documentado en [docs/link-previews-roadmap.md](./docs/link-previews-roadmap.md) (Opción A con GitHub Actions + caché privado en `gta-tracker-data` y Opción B con API Open Graph externa).

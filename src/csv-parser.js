@@ -135,6 +135,17 @@ export function parseActivitiesCsv(rawText) {
     const infoRelacionados = read('info_adicional_duplicados_relacionados');
     const fechaNotaUsuario = read('fecha_nota_usuario');
 
+    let thumbnailUrl = '';
+    for (const optCol of ['imagen_url', 'miniatura', 'thumbnail', 'og_image']) {
+      if (colIdx[optCol] !== undefined) {
+        const candidate = read(optCol);
+        if (isSafeHttpUrl(candidate)) {
+          thumbnailUrl = candidate;
+          break;
+        }
+      }
+    }
+
     const baseItem = {
       id,
       idKey: String(id),
@@ -142,6 +153,7 @@ export function parseActivitiesCsv(rawText) {
       dateSortKey: parseDateSortKey(fechaNotaUsuario),
       linkOriginal,
       hasSafeUrl: isSafeHttpUrl(linkOriginal),
+      thumbnailUrl,
       plataforma: read('plataforma') || 'nota',
       estadoAcceso,
       categoria,

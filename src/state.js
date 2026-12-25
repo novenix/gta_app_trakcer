@@ -109,6 +109,8 @@ export class TrackerStore {
     this.pendingFlushAfterCurrent = false;
 
     this.activeSection = 'catalog'; // 'catalog' | 'todo'
+    this.activeDetailId = null;
+    this.filtersDrawerOpen = false;
     this.todoFilter = 'pending'; // 'pending' | 'done' | 'all'
     this.todoSearch = '';
 
@@ -120,7 +122,7 @@ export class TrackerStore {
       category: 'all',
       access: 'all',
       sortBy: 'id-asc',
-      viewMode: 'grid', // 'grid' | 'list' | 'grouped'
+      viewMode: 'console', // 'console' | 'grid' | 'grouped'
       hideHumor: true,
       batchMode: false,
     };
