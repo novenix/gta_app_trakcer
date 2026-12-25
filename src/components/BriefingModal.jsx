@@ -6,6 +6,7 @@ import {
   RotateCcw,
   ExternalLink,
   Copy,
+  Crosshair,
   MapPin,
   KeyRound,
   Smartphone,
@@ -20,6 +21,8 @@ import {
   parseNumberedSteps,
 } from '../text-enhancers.js';
 import { copyToClipboard } from '../utils/catalog.js';
+import { resolveItemMapPoint } from '../utils/geocoder.js';
+import { buildOpenGta6MapUrl } from '../utils/map-coords.js';
 import { CoverArt } from './CoverArt.jsx';
 import { PlatformIcon } from './PlatformIcon.jsx';
 
@@ -32,6 +35,7 @@ export function BriefingModal({
   store,
   onClose,
   onOpenItem,
+  onOpenMap,
   onToggleDone,
   onToggleFavorite,
   onToggleSkip,
@@ -145,6 +149,8 @@ export function BriefingModal({
   const isMissable = hasMissableWarning(item);
   const { preamble, steps } = parseNumberedSteps(item.pasosDetallados);
   const substepSet = store.getSubstepSet(item.idKey);
+  const resolvedMapPoint = resolveItemMapPoint(item, state);
+  const mapStyle = store.progress?.settings?.mapStyle === 'day' ? 'day' : 'night';
   const jeanBase = isSafeHttpUrl(store.progress.settings.jeanropkeUrl)
     ? store.progress.settings.jeanropkeUrl
     : 'https://jeanropke.github.io/GTAVIMap/';
@@ -276,14 +282,42 @@ export function BriefingModal({
           </section>
         )}
 
-        {item.ubicacionJeanropke && (
-          <section className="detail-section">
-            <h2 className="detail-heading">
-              <MapPin size={13} aria-hidden="true" /> Ubicación para JeanRopke
-            </h2>
-            <div className="briefing-location-box">
+        <section className="detail-section">
+          <h2 className="detail-heading">
+            <MapPin size={13} aria-hidden="true" /> Ubicación & GPS Leonida
+          </h2>
+          <div className="briefing-location-box">
+            {item.ubicacionJeanropke && (
               <p className="detail-paragraph">{item.ubicacionJeanropke}</p>
-              <div className="briefing-loc-actions">
+            )}
+            <p className="briefing-gps-status mono">
+              {resolvedMapPoint
+                ? resolvedMapPoint.source === 'manual'
+                  ? `● Pin manual exacto: GX ${resolvedMapPoint.gx}, GY ${resolvedMapPoint.gy}`
+                  : resolvedMapPoint.precision === 'spot'
+                    ? `● Lugar detectado: ${resolvedMapPoint.label} (GX ${resolvedMapPoint.gx}, GY ${resolvedMapPoint.gy})`
+                    : `◌ Zona aproximada: ${resolvedMapPoint.label}`
+                : '○ Sin pin en mapa todavía'}
+            </p>
+            <div className="briefing-loc-actions">
+              {resolvedMapPoint && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => onOpenMap?.(item.idKey, false)}
+                >
+                  <MapPin size={13} aria-hidden="true" /> Ver en GPS
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-sm btn-teal"
+                onClick={() => onOpenMap?.(item.idKey, true)}
+              >
+                <Crosshair size={13} aria-hidden="true" />{' '}
+                {resolvedMapPoint ? 'Mover pin' : 'Fijar pin en GPS'}
+              </button>
+              {item.ubicacionJeanropke && (
                 <button
                   type="button"
                   className="btn btn-sm"
@@ -291,18 +325,28 @@ export function BriefingModal({
                 >
                   <Copy size={13} /> Copiar pista
                 </button>
+              )}
+              {resolvedMapPoint && (
                 <a
-                  href={jeanBase}
+                  href={buildOpenGta6MapUrl(resolvedMapPoint.x, resolvedMapPoint.y, 4, mapStyle)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-sm btn-teal"
+                  className="btn btn-sm"
                 >
-                  Mapa JeanRopke ↗
+                  OpenMap ↗
                 </a>
-              </div>
+              )}
+              <a
+                href={jeanBase}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm"
+              >
+                Mapa JeanRopke ↗
+              </a>
             </div>
-          </section>
-        )}
+          </div>
+        </section>
 
         {(safeCodes.length > 0 || item.recompensaRequisito) && (
           <section className="detail-section">

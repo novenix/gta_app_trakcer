@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tv, LayoutGrid, Disc3, Search, Lightbulb } from 'lucide-react';
+import { Tv, LayoutGrid, Disc3, Map, Lightbulb } from 'lucide-react';
 
 /**
  * Dock inferior estilo consola portátil para manejo cómodo con una sola mano en celular.
@@ -10,7 +10,6 @@ export function MobileDock({
   wheelOpen,
   onSelectSection,
   onOpenWheel,
-  onOpenSearch,
 }) {
   return (
     <nav className="mobile-console-dock" aria-label="Navegación táctil inferior">
@@ -46,11 +45,11 @@ export function MobileDock({
 
       <button
         type="button"
-        className="dock-btn"
-        onClick={onOpenSearch}
+        className={`dock-btn ${section === 'map' ? 'is-active' : ''}`}
+        onClick={() => onSelectSection('map')}
       >
-        <Search size={18} aria-hidden="true" />
-        <span>Buscar</span>
+        <Map size={18} aria-hidden="true" />
+        <span>Mapa</span>
       </button>
 
       <button

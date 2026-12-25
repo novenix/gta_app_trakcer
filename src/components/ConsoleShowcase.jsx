@@ -19,6 +19,7 @@ import {
 import { MACRO_BY_ID, getPlatformMeta, isSafeHttpUrl } from '../config.js';
 import { extractSafeCodes, hasMissableWarning, parseNumberedSteps } from '../text-enhancers.js';
 import { STATUS_TABS, copyToClipboard } from '../utils/catalog.js';
+import { resolveItemMapPoint } from '../utils/geocoder.js';
 import { CoverArt } from './CoverArt.jsx';
 import { PlatformIcon } from './PlatformIcon.jsx';
 
@@ -34,6 +35,7 @@ export function ConsoleShowcase({
   activeItemEntry,
   onSelectItem,
   onOpenBriefing,
+  onOpenMap,
   onToggleDone,
   onToggleFavorite,
   onToggleSkip,
@@ -93,6 +95,7 @@ export function ConsoleShowcase({
   const parsedSteps = parseNumberedSteps(item.pasosDetallados);
   const totalSteps = parsedSteps.steps.filter((s) => s.num !== null).length;
   const checkedSteps = state.steps.length;
+  const resolvedMapPoint = resolveItemMapPoint(item, state);
   const jeanBase = isSafeHttpUrl(store.progress.settings.jeanropkeUrl)
     ? store.progress.settings.jeanropkeUrl
     : 'https://jeanropke.github.io/GTAVIMap/';
@@ -309,30 +312,45 @@ export function ConsoleShowcase({
 
           {/* Columna derecha: PS5 Activity Cards translúcidas */}
           <div className="stage-widgets-col">
-            {item.ubicacionJeanropke && (
+            {(item.ubicacionJeanropke || resolvedMapPoint) && (
               <div className="ps5-glass-widget">
                 <div className="widget-head">
                   <span className="widget-label mono">
-                    <MapPin size={13} aria-hidden="true" /> UBICACIÓN JEANROPKE
+                    <MapPin size={13} aria-hidden="true" /> UBICACIÓN & GPS
                   </span>
-                  <a
-                    href={jeanBase}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="widget-link-mini"
-                  >
-                    Mapa ↗
-                  </a>
+                  <div className="widget-head-links">
+                    <button
+                      type="button"
+                      className="widget-link-mini widget-gps-btn"
+                      onClick={() => onOpenMap?.(item.idKey, !resolvedMapPoint)}
+                    >
+                      {resolvedMapPoint ? 'Ver en GPS' : 'Fijar pin'}
+                    </button>
+                    <a
+                      href={jeanBase}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="widget-link-mini"
+                    >
+                      JeanRopke ↗
+                    </a>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  className="widget-copy-value"
-                  onClick={() => copyToClipboard(item.ubicacionJeanropke, notify)}
-                  title="Tocar para copiar ubicación"
-                >
-                  <span>{item.ubicacionJeanropke}</span>
-                  <Copy size={13} className="copy-hint-icon" aria-hidden="true" />
-                </button>
+                {item.ubicacionJeanropke ? (
+                  <button
+                    type="button"
+                    className="widget-copy-value"
+                    onClick={() => copyToClipboard(item.ubicacionJeanropke, notify)}
+                    title="Tocar para copiar ubicación"
+                  >
+                    <span>{item.ubicacionJeanropke}</span>
+                    <Copy size={13} className="copy-hint-icon" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <span className="widget-muted-sub">
+                    Pin manual fijado (GX {resolvedMapPoint.gx}, GY {resolvedMapPoint.gy})
+                  </span>
+                )}
               </div>
             )}
 

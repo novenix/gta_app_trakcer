@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { useTrackerStore } from './hooks/useTrackerStore.js';
 import {
@@ -22,6 +22,8 @@ import { BootSplash } from './components/BootSplash.jsx';
 import { MobileDock } from './components/MobileDock.jsx';
 import { ToastRegion } from './components/ToastRegion.jsx';
 
+const MapView = lazy(() => import('./components/MapView.jsx'));
+
 export function App() {
   const [toasts, setToasts] = useState([]);
   const notify = useCallback((message, tone = 'info') => {
@@ -43,7 +45,8 @@ export function App() {
     clearSelectedIds,
   } = useTrackerStore(notify);
 
-  const [section, setSection] = useState('console'); // 'console' | 'explore' | 'todo'
+  const [section, setSection] = useState('console'); // 'console' | 'explore' | 'map' | 'todo'
+  const [mapFocusTarget, setMapFocusTarget] = useState(null);
   const [wheelOpen, setWheelOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [briefingId, setBriefingId] = useState(null);
@@ -202,6 +205,12 @@ export function App() {
     [store, refreshUi],
   );
 
+  const handleOpenOnMap = useCallback((idKey, pickMode = false) => {
+    setBriefingId(null);
+    setMapFocusTarget({ idKey, pickMode, nonce: Date.now() });
+    setSection('map');
+  }, []);
+
   const handlePickRandom = () => {
     const candidates = filteredEntries.filter(({ state }) => !state.done && !state.skipped);
     const pool =
@@ -337,6 +346,7 @@ export function App() {
               activeItemEntry={activeItemEntry}
               onSelectItem={setActiveDetail}
               onOpenBriefing={setBriefingId}
+              onOpenMap={handleOpenOnMap}
               onToggleDone={handleToggleDone}
               onToggleFavorite={handleToggleFavorite}
               onToggleSkip={handleToggleSkip}
@@ -377,6 +387,31 @@ export function App() {
             />
           )}
 
+          {section === 'map' && (
+            <Suspense
+              fallback={
+                <div className="gps-loading-shell">
+                  <span className="mono">Cargando mapa táctico GPS Leonida...</span>
+                </div>
+              }
+            >
+              <MapView
+                store={store}
+                entries={filteredEntries}
+                statusCounts={statusCounts}
+                focusTarget={mapFocusTarget}
+                onClearFocusTarget={() => setMapFocusTarget(null)}
+                onSelectStatusTab={(tabId) => setFilter({ statusTab: tabId })}
+                onOpenWheel={() => setWheelOpen(true)}
+                onOpenBriefing={setBriefingId}
+                onToggleDone={handleToggleDone}
+                onToggleFavorite={handleToggleFavorite}
+                onRefreshUi={refreshUi}
+                notify={notify}
+              />
+            </Suspense>
+          )}
+
           {section === 'todo' && (
             <TodoView
               store={store}
@@ -393,7 +428,6 @@ export function App() {
           wheelOpen={wheelOpen}
           onSelectSection={setSection}
           onOpenWheel={() => setWheelOpen(true)}
-          onOpenSearch={() => setSearchOpen(true)}
         />
 
         <GtaRadioWheel
@@ -424,6 +458,7 @@ export function App() {
           store={store}
           onClose={() => setBriefingId(null)}
           onOpenItem={(idKey) => setBriefingId(idKey)}
+          onOpenMap={handleOpenOnMap}
           onToggleDone={handleToggleDone}
           onToggleFavorite={handleToggleFavorite}
           onToggleSkip={handleToggleSkip}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'leonida-os-v19';
+const CACHE_NAME = 'leonida-os-v22';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

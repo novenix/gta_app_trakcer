@@ -54,6 +54,7 @@ export function TopConsoleBar({
   const navItems = [
     { id: 'console', label: 'Consola' },
     { id: 'explore', label: 'Biblioteca' },
+    { id: 'map', label: 'Mapa' },
     { id: 'todo', label: 'Por investigar', badge: pendingTodoCount },
   ];
 
@@ -120,7 +121,7 @@ export function TopConsoleBar({
 
               <motion.button
                 type="button"
-                className="hud-icon-pill hide-sm"
+                className="hud-icon-pill"
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={onOpenSearch}

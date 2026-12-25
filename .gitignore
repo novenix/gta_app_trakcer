@@ -12,7 +12,7 @@ gta_actividades_videos.csv
 progress.json
 *progress*.json
 *backup*.json
-data/
+/data/
 private/
 
 # --- CRÍTICO: Secretos, tokens y variables de entorno ---

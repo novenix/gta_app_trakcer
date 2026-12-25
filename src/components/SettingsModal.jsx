@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { buildCatalogCsvWithCoords } from '../utils/catalog.js';
 
 /**
  * Modal de Ajustes, respaldo JSON, limpieza de huérfanos en progress.json y sync manual.
@@ -51,6 +52,18 @@ export function SettingsModal({ open, store, onClose, onConfirm, onRefreshUi, no
     a.click();
     URL.revokeObjectURL(url);
     notify('Backup JSON descargado.', 'success');
+  };
+
+  const handleExportCsvWithCoords = () => {
+    const csvText = buildCatalogCsvWithCoords(store);
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `activities-coords-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify('CSV exportado con coord_gx y coord_gy.', 'success');
   };
 
   const handleImportJson = async (e) => {
@@ -165,6 +178,9 @@ export function SettingsModal({ open, store, onClose, onConfirm, onRefreshUi, no
           <div className="settings-actions-grid">
             <button type="button" className="btn btn-sm" onClick={handleExportJson}>
               Exportar progress.json
+            </button>
+            <button type="button" className="btn btn-sm" onClick={handleExportCsvWithCoords}>
+              Exportar CSV con coords
             </button>
             <label className="btn btn-sm file-trigger-label">
               Importar respaldo JSON

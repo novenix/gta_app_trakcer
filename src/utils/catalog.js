@@ -1,5 +1,6 @@
 import { CSV_COLUMNS, MACRO_CATEGORIES, isAccessBrokenOrManual, isAccessIncomplete } from '../config.js';
 import { normalizeForSearch } from '../csv-parser.js';
+import { resolveItemMapPoint } from './geocoder.js';
 
 export const STATUS_TABS = Object.freeze([
   { id: 'pending', label: 'Pendientes' },
@@ -217,4 +218,47 @@ export async function copyToClipboard(text, notify) {
     notify?.('No se pudo copiar automáticamente al portapapeles.', 'error');
     return false;
   }
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/**
+ * Genera el CSV actual añadiendo columnas coord_gx y coord_gy con los pines resueltos
+ * (prioriza pin manual en progress.json -> coordenada CSV -> auto-pin).
+ */
+export function buildCatalogCsvWithCoords(store) {
+  const headers = [...CSV_COLUMNS, 'coord_gx', 'coord_gy'];
+  const lines = [headers.join(',')];
+
+  for (const item of store.items) {
+    const state = store.getItemState(item.idKey);
+    const pt = resolveItemMapPoint(item, state);
+    const cols = [
+      item.id,
+      item.fechaNotaUsuario,
+      item.linkOriginal,
+      item.plataforma,
+      item.estadoAcceso,
+      item.categoria,
+      item.rawTitle,
+      item.actividadPorHacer,
+      item.pasosDetallados,
+      item.ubicacionJeanropke,
+      item.recompensaRequisito,
+      item.infoRelacionados,
+      item.notasNoPerder,
+      state.done ? 'hecho' : item.hechoPendienteCsv || 'pendiente',
+      pt ? pt.gx : '',
+      pt ? pt.gy : '',
+    ];
+    lines.push(cols.map(escapeCsvCell).join(','));
+  }
+
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
 }

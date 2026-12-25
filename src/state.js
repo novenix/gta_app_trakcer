@@ -34,6 +34,7 @@ function createEmptyProgress(existingSettings = {}) {
         typeof existingSettings.hideHumorByDefault === 'boolean'
           ? existingSettings.hideHumorByDefault
           : true,
+      mapStyle: existingSettings.mapStyle === 'day' ? 'day' : 'night',
     },
     items: {},
   };
@@ -222,12 +223,28 @@ export class TrackerStore {
       const steps = Array.isArray(saved.steps)
         ? saved.steps.filter((n) => Number.isInteger(n) && n >= 0)
         : [];
+      const coords =
+        saved.coords &&
+        typeof saved.coords === 'object' &&
+        ((Number.isFinite(saved.coords.x) && Number.isFinite(saved.coords.y)) ||
+          (Number.isFinite(saved.coords.gx) && Number.isFinite(saved.coords.gy)))
+          ? {
+              x: Number(saved.coords.x),
+              y: Number(saved.coords.y),
+              gx: Number(saved.coords.gx),
+              gy: Number(saved.coords.gy),
+              ...(typeof saved.coords.label === 'string' && saved.coords.label
+                ? { label: saved.coords.label }
+                : {}),
+            }
+          : null;
       return {
         done: Boolean(saved.done),
         favorite: Boolean(saved.favorite),
         skipped: Boolean(saved.skipped),
         note: typeof saved.note === 'string' ? saved.note : '',
         steps,
+        coords,
         updatedAt: saved.updatedAt || '',
       };
     }
@@ -237,6 +254,7 @@ export class TrackerStore {
       skipped: false,
       note: '',
       steps: [],
+      coords: null,
       updatedAt: '',
     };
   }
@@ -444,6 +462,23 @@ export class TrackerStore {
 
   mutateItem(idKey, patch) {
     this.mutateItems([{ idKey, patch }]);
+  }
+
+  setItemCoords(idKey, { x, y, gx, gy, label = '' }) {
+    const cleanLabel = String(label || '').trim();
+    this.mutateItem(idKey, {
+      coords: {
+        x: Number(Number(x).toFixed(2)),
+        y: Number(Number(y).toFixed(2)),
+        gx: Math.round(gx),
+        gy: Math.round(gy),
+        ...(cleanLabel ? { label: cleanLabel } : {}),
+      },
+    });
+  }
+
+  clearItemCoords(idKey) {
+    this.mutateItem(idKey, { coords: null });
   }
 
   updateSettings(partialSettings) {

@@ -1,4 +1,5 @@
 import { CSV_COLUMNS, classifyMacros, isSafeHttpUrl } from './config.js';
+import { clampMapUnits, gameToMapUnits, mapUnitsToGame } from './utils/map-coords.js';
 
 /**
  * Elimina acentos para permitir búsqueda tolerante (ej. "camion" encuentra "camión").
@@ -146,6 +147,20 @@ export function parseActivitiesCsv(rawText) {
       }
     }
 
+    let csvCoords = null;
+    const rawGx = colIdx.coord_gx !== undefined ? Number.parseFloat(read('coord_gx')) : Number.NaN;
+    const rawGy = colIdx.coord_gy !== undefined ? Number.parseFloat(read('coord_gy')) : Number.NaN;
+    const rawX = colIdx.coord_x !== undefined ? Number.parseFloat(read('coord_x')) : Number.NaN;
+    const rawY = colIdx.coord_y !== undefined ? Number.parseFloat(read('coord_y')) : Number.NaN;
+    if (Number.isFinite(rawGx) && Number.isFinite(rawGy)) {
+      const mapped = gameToMapUnits(rawGx, rawGy);
+      csvCoords = { x: mapped.x, y: mapped.y, gx: Math.round(rawGx), gy: Math.round(rawGy) };
+    } else if (Number.isFinite(rawX) && Number.isFinite(rawY)) {
+      const mapped = clampMapUnits(rawX, rawY);
+      const { gx, gy } = mapUnitsToGame(mapped.x, mapped.y);
+      csvCoords = { x: mapped.x, y: mapped.y, gx, gy };
+    }
+
     const baseItem = {
       id,
       idKey: String(id),
@@ -154,6 +169,7 @@ export function parseActivitiesCsv(rawText) {
       linkOriginal,
       hasSafeUrl: isSafeHttpUrl(linkOriginal),
       thumbnailUrl,
+      csvCoords,
       plataforma: read('plataforma') || 'nota',
       estadoAcceso,
       categoria,
@@ -232,6 +248,7 @@ export function diffCsvCatalogs(currentItems, nextItems) {
       item.infoRelacionados,
       item.notasNoPerder,
       item.hechoPendienteCsv,
+      item.csvCoords ? `${item.csvCoords.gx},${item.csvCoords.gy}` : '',
     ]);
 
   for (const [idKey, nextItem] of nextMap.entries()) {
