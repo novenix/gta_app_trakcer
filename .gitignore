@@ -46,7 +46,9 @@ secrets.*
 *.temp
 *.bak
 
-# --- Dependencias / builds opcionales (por si en el futuro se usa bundler) ---
+# --- Dependencias / builds ---
 node_modules/
+dist/
+.vite/
 dist/
 .cache/

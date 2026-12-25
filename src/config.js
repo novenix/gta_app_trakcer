@@ -26,14 +26,14 @@ export const CSV_COLUMNS = Object.freeze([
 ]);
 
 export const MACRO_CATEGORIES = Object.freeze([
-  { id: 'all', label: 'Todas', icon: '◈', accent: 'neutral' },
-  { id: 'vehiculos', label: 'Vehículos', icon: '🚗', accent: 'vice' },
-  { id: 'armas_mejoras', label: 'Armas & Mejoras', icon: '🔫', accent: 'teal' },
-  { id: 'robos_dinero', label: 'Robos & Dinero', icon: '💰', accent: 'amber' },
-  { id: 'secretos', label: 'Secretos & Lore', icon: '🕵️', accent: 'violet' },
-  { id: 'mundo_estilo', label: 'Mundo & Estilo', icon: '🌴', accent: 'sky' },
-  { id: 'humor', label: 'Humor', icon: '😂', accent: 'neutral' },
-  { id: 'por_revisar', label: 'Por revisar', icon: '🔍', accent: 'amber' },
+  { id: 'all', label: 'Todas', icon: '◈', accent: 'neutral', freq: '100.0', station: 'VICE ALL WAVE' },
+  { id: 'vehiculos', label: 'Vehículos', icon: '🚗', accent: 'vice', freq: '88.5', station: 'VICE MOTOR FM' },
+  { id: 'armas_mejoras', label: 'Armas & Mejoras', icon: '🔫', accent: 'teal', freq: '94.1', station: 'ARMORY TAC' },
+  { id: 'robos_dinero', label: 'Robos & Dinero', icon: '💰', accent: 'amber', freq: '99.7', station: 'HEIST VAULT' },
+  { id: 'secretos', label: 'Secretos & Lore', icon: '🕵️', accent: 'violet', freq: '103.3', station: 'DARK SIGNAL' },
+  { id: 'mundo_estilo', label: 'Mundo & Estilo', icon: '🌴', accent: 'sky', freq: '106.9', station: 'LEONIDA SUN' },
+  { id: 'humor', label: 'Humor', icon: '😂', accent: 'neutral', freq: '69.0', station: 'BRAINROT AM' },
+  { id: 'por_revisar', label: 'Por revisar', icon: '🔍', accent: 'amber', freq: '00.0', station: 'STATIC SCAN' },
 ]);
 
 export const MACRO_BY_ID = Object.freeze(
